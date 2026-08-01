@@ -11,13 +11,36 @@ DEFAULT_CRED_PATH = Path("config/credentials.json5.enc")
 DEFAULT_EXAMPLE_PATH = Path("config/credentials.json5.example")
 ENV_KEY_NAME = "PYTHON_MASTER_KEY"
 
+def ensure_gitignore():
+    """Ensures config/.master.key is appended to the root .gitignore file."""
+    gitignore_path = Path(".gitignore")
+    rule = "config/.master.key"
+    
+    # Create .gitignore if it doesn't exist
+    if not gitignore_path.exists():
+        gitignore_path.write_text(f"{rule}\n", encoding="utf-8")
+        return
+
+    # Check if the rule is already defined
+    content = gitignore_path.read_text(encoding="utf-8")
+    if rule not in content.splitlines():
+        # Append with a trailing newline safely
+        with open(gitignore_path, "a", encoding="utf-8") as f:
+            if content and not content.endswith("\n"):
+                f.write("\n")
+            f.write(f"{rule}\n")
+
 def ensure_master_key(key_path: Path):
     if not key_path.exists():
         key_path.parent.mkdir(parents=True, exist_ok=True)
         secret_key = Fernet.generate_key()
         key_path.write_bytes(secret_key)
+        
+        # Automatically patch .gitignore on key creation
+        ensure_gitignore()
+        
         print(f"SECURITY WARNING: Secret key generated at [{key_path}]")
-        print("SECURITY WARNING: NEVER push the master key file to version control (Git).\n")
+        print("SECURITY WARNING: Added config/.master.key to .gitignore automatically.\n")
 
 def get_secret_key(args_key=None) -> bytes:
     if os.environ.get(ENV_KEY_NAME):
