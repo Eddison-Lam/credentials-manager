@@ -1,10 +1,13 @@
 [project]
 name = "credentials-manager"
 version = "0.1.0"
-description = "Add your description here"
+description = "Encrypted credentials manager inspired by Rails credentials"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "cryptography>=50.0.0",
     "json5>=0.15.0",
 ]
+
+[project.scripts]
+credential-manager = "credential_manager:main"
