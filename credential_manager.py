@@ -12,11 +12,37 @@ DEFAULT_CRED_PATH = Path("config/credentials.json5.enc")
 DEFAULT_EXAMPLE_PATH = Path("config/credentials.json5.example")
 ENV_KEY_NAME = "PYTHON_MASTER_KEY"
 
+def ensure_gitignore(key_path: Path):
+    """Ensures the key path is appended to the root .gitignore file if it is inside the project."""
+    try:
+        # Only add to .gitignore if the key is inside the current working directory
+        key_path.relative_to(Path.cwd())
+    except ValueError:
+        return  # Key is outside the project, no need to gitignore
+
+    gitignore_path = Path(".gitignore")
+    rule = str(key_path).replace("\\", "/")
+
+    if not gitignore_path.exists():
+        gitignore_path.write_text(f"{rule}\n", encoding="utf-8")
+        return
+
+    content = gitignore_path.read_text(encoding="utf-8")
+    if rule not in content.splitlines():
+        with open(gitignore_path, "a", encoding="utf-8") as f:
+            if content and not content.endswith("\n"):
+                f.write("\n")
+            f.write(f"{rule}\n")
+
 def ensure_master_key(key_path: Path):
     if not key_path.exists():
         key_path.parent.mkdir(parents=True, exist_ok=True)
         secret_key = Fernet.generate_key()
         key_path.write_bytes(secret_key)
+        
+        # Automatically add to .gitignore if the key is inside the project
+        ensure_gitignore(key_path)
+        
         print(f"SECURITY WARNING: Secret key generated at [{key_path}]")
         print("SECURITY WARNING: Keep this key private and share it only through secure channels.\n")
 
